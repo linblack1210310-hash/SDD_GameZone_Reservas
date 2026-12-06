@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info:
+  title: GameZone Reservas API
+  version: 1.0.0
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+  /api/salas:
+    get:
+      summary: Lista las 5 salas gaming
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Sala' }
+  /api/reservas:
+    get:
+      summary: Lista reservas (filtro opcional por fecha)
+      parameters:
+        - in: query
+          name: fecha
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reserva' }
+    post:
+      summary: Crea una reserva (valida solape)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservaRequest' }
+      responses:
+        '201': { description: Creada }
+        '400': { description: Datos inválidos }
+        '409': { description: Cruce de horario }
+  /api/reservas/{id}/cancelar:
+    patch:
+      summary: Cancela una reserva y libera horario
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Cancelada }
+        '404': { description: No existe }
+components:
+  schemas:
+    Sala:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        plataforma: { type: string }
+        capacidad: { type: integer }
+        tarifaHora: { type: number }
+        activa: { type: boolean }
+    ReservaRequest:
+      type: object
+      required: [salaId, jugadorNombre, jugadorEmail, fecha, horaInicio, horaFin]
+      properties:
+        salaId: { type: integer }
+        jugadorNombre: { type: string }
+        jugadorEmail: { type: string, format: email }
+        fecha: { type: string, format: date }
+        horaInicio: { type: string, example: '16:00' }
+        horaFin: { type: string, example: '18:00' }
+    Reserva:
+      type: object
+      properties:
+        id: { type: integer }
+        salaId: { type: integer }
+        salaNombre: { type: string }
+        jugadorNombre: { type: string }
+        jugadorEmail: { type: string }
+        fecha: { type: string, format: date }
+        horaInicio: { type: string }
+        horaFin: { type: string }
+        estado: { type: string, enum: [CONFIRMADA, CANCELADA] }

@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: gamezone-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: WORKER_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: RESEND_FROM
+        value: onboarding@resend.dev
+      - key: JAVA_VERSION
+        value: "21"

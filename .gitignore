@@ -1,0 +1,28 @@
+# Entorno
+.env
+.dev.vars
+*.local
+
+# Java / Maven
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+worker-notificaciones/node_modules/
+worker-notificaciones/.wrangler/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

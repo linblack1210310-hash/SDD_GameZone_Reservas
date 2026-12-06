@@ -1,0 +1,9 @@
+{
+  "tipo": "CONFIRMACION",
+  "to": "jugador@example.com",
+  "jugadorNombre": "Juan",
+  "salaNombre": "Sala PlayStation 5",
+  "fecha": "2026-12-07",
+  "horaInicio": "16:00",
+  "horaFin": "18:00"
+}

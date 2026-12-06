@@ -1,0 +1,11 @@
+# Tasks 002
+- [ ] T1: Entidad Reserva + ReservaRepository con query de cruce
+- [ ] T2: DTOs con Bean Validation + ReservaServiceTest (validaciones)
+- [ ] T3: ReservaService.crear() + test (solape exacto/parcial/sin solape)
+- [ ] T4: ReservaController POST + ReservaControllerTest (201/400/409)
+- [ ] T5: NotificacionClient + NotificacionClientTest
+- [ ] T6: worker-notificaciones (wrangler init TS, index.ts Resend, vitest)
+- [ ] T7: contracts/worker-notify.json + openapi.yaml
+- [ ] T8: reserva.service.ts + reserva.service.spec.ts
+- [ ] T9: ReservaFormComponent + reserva-form.component.spec.ts
+- [ ] T10: Verificar criterios (reserva real en Neon, correo real, 409 en solape, pruebas pasan)
