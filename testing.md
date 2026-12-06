@@ -18,7 +18,7 @@ Comando: cd backend && ./mvnw test
 - reserva-form.component.spec.ts: email inválido no llama al servicio; campos vacíos bloquean
 - reservas-list.component.spec.ts: filtro por fecha y botón cancelar
 
-Comando: cd frontend && ng test --watch=false --browsers=ChromeHeadless
+Comando: cd frontend && ng test --watch=false
 
 ## Worker (Vitest)
 - index.test.ts: POST /notify con tipo CONFIRMACION llama a Resend con payload correcto

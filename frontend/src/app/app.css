@@ -1,0 +1,13 @@
+.app-header {
+  align-items: baseline;
+  background: #111827;
+  color: #f9fafb;
+  display: flex;
+  gap: 1.5rem;
+  padding: 1rem 2rem;
+}
+
+.app-header h1,
+.app-header p {
+  margin: 0;
+}

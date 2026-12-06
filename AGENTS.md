@@ -16,6 +16,7 @@ GameZone Reservas: app web para reservar 5 salas gaming (VR, PC, PS5, Xbox Serie
 2. Antes de programar, escribe plan.md (con sección Pruebas) y tasks.md en la carpeta de la spec.
 3. Haz una task a la vez, con sus pruebas, y márcala con [x] solo si las pruebas pasan.
 4. Si algo cambia, corrige primero la spec y luego el código.
+5. Al finalizar y aprobar todas las tasks de cualquier spec (incluidos los cambios pendientes de la spec 000), verifica que `origin` apunte a `https://github.com/linblack1210310-hash/SDD_GameZone_Reservas.git`, ejecuta `git add .`, crea un commit con un mensaje descriptivo de la spec completada y ejecuta `git push origin main`.
 
 ## Comandos
 - Backend dev: cd backend && ./mvnw spring-boot:run (puerto 8080)

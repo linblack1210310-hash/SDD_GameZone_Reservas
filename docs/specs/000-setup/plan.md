@@ -28,12 +28,17 @@ ya presente.
    - `DATABASE_URL`
    - `WORKER_URL`
    - `FRONTEND_ORIGIN`
+   - Importar `.env` raíz de forma opcional para desarrollo local; las
+     variables del proceso deben prevalecer.
 4. Implementar `GET /api/health`, que devuelva HTTP 200 y
    `{"status":"ok"}`.
 5. Mantener el `Dockerfile` como construcción multi-stage con JRE 21 y revisar
    el `.dockerignore`.
 6. La conexión a PostgreSQL Neon se valida por configuración; no se incluirán
    credenciales reales ni formato de URL sensible en código o archivos versionados.
+7. Normalizar `DATABASE_URL` en formato URI de Neon a URL JDBC: extraer
+   credenciales del `userinfo`, preservar parámetros como `sslmode=require` y
+   no registrar la URI ni sus credenciales.
 
 ## Frontend
 
@@ -67,6 +72,9 @@ convertirá en un secreto.
 - `HealthControllerTest` con MockMvc:
   - HTTP 200;
   - cuerpo JSON con `status: ok`.
+- `PostgresDatabaseUrlTest`: normaliza URI PostgreSQL/JDBC, conserva host,
+  database y parámetros, separa credenciales y rechaza formatos inválidos sin
+  incluir la URL en el mensaje de error.
 - Comando mínimo: `cd backend && ./mvnw test`.
 
 ### Frontend
@@ -75,10 +83,8 @@ convertirá en un secreto.
   - muestra `GameZone`;
   - con una respuesta simulada de `/api/health`, muestra `API: ok`.
 - Comando mínimo:
-  `cd frontend && ng test --watch=false --browsers=ChromeHeadless`.
-
-Si el entorno no dispone de ChromeHeadless, se resolverá el bloqueo antes de
-continuar sin convertir el resultado en una prueba falsa.
+  `cd frontend && ng test --watch=false` (runner Vitest configurado por
+  Angular CLI).
 
 ## Secuencia de ejecución
 
@@ -91,13 +97,15 @@ Las tareas se ejecutarán en el orden:
 5. Frontend Angular.
 6. Integración visual HTTP y prueba frontend.
 7. Contratos y archivos de entorno.
-8. Verificación final de todos los criterios de aceptación.
+8. Normalizar y probar la URI de Neon para configurar el datasource JDBC.
+9. Verificación final de todos los criterios de aceptación.
 
 ## Criterios de aceptación a verificar
 
 - `GET http://localhost:8080/api/health` responde `{"status":"ok"}`.
 - `http://localhost:4200` muestra `GameZone` y `API: ok`.
 - El backend lee `DATABASE_URL` sin credenciales versionadas.
+- El backend conecta con Neon usando `DATABASE_URL` URI sin exponer credenciales.
 - `./mvnw test` pasa con al menos una prueba.
-- `ng test --watch=false --browsers=ChromeHeadless` pasa con al menos una prueba.
+- `ng test --watch=false` pasa con al menos una prueba.
 - `contracts/openapi.yaml` existe y contiene `/api/health`.

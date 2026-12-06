@@ -39,7 +39,7 @@
 
 ## Pruebas
 - Backend: JUnit 5 + Spring Boot Test + MockMvc + MockRestServiceServer
-- Frontend: runner de Angular CLI (`ng test`, Karma/Jasmine)
+- Frontend: runner Vitest integrado en Angular CLI (`ng test`)
 - Worker: Vitest
 
 ## Versiones verificadas en máquina

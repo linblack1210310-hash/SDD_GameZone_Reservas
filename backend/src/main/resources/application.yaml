@@ -1,7 +1,6 @@
 spring:
-  datasource:
-    url: jdbc:${DATABASE_URL}
-    driver-class-name: org.postgresql.Driver
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   jpa:
     hibernate:
       ddl-auto: update

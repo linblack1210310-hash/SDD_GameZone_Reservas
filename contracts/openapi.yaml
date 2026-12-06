@@ -17,10 +17,11 @@ paths:
                   status: { type: string, example: ok }
   /api/salas:
     get:
-      summary: Lista las 5 salas gaming
+      summary: Lista las salas gaming
+      description: Devuelve el catálogo de salas con su capacidad y tarifa por hora.
       responses:
         '200':
-          description: OK
+          description: Catálogo de salas
           content:
             application/json:
               schema:
@@ -67,6 +68,7 @@ components:
   schemas:
     Sala:
       type: object
+      required: [id, nombre, plataforma, capacidad, tarifaHora, activa]
       properties:
         id: { type: integer }
         nombre: { type: string }

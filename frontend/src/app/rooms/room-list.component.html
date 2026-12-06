@@ -1,0 +1,19 @@
+<main class="room-page">
+  <h2>Salas disponibles</h2>
+
+  @if (loading()) {
+    <p role="status">Cargando salas...</p>
+  } @else if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  } @else {
+    <section class="room-grid" aria-label="Catálogo de salas">
+      @for (room of rooms(); track room.id) {
+        <article class="room-card">
+          <h3>{{ room.name }}</h3>
+          <p>Capacidad: {{ room.capacity }}</p>
+          <p>Tarifa: {{ room.hourlyRate }} por hora</p>
+        </article>
+      }
+    </section>
+  }
+</main>
