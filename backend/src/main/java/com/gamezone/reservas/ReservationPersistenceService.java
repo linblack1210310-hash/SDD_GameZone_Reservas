@@ -1,5 +1,8 @@
 package com.gamezone.reservas;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +47,38 @@ public class ReservationPersistenceService {
 				request.endTime()));
 		return new ReservationDetails(reservation.getId(), room.getId(), room.getName(),
 				request.playerName(), request.playerEmail(), request.date(),
-				request.startTime(), request.endTime());
+				request.startTime(), request.endTime(), reservation.getStatus());
+	}
+
+	@Transactional(readOnly = true)
+	public List<ReservationView> findAll(LocalDate date) {
+		List<Reservation> reservations = date == null
+				? reservationRepository.findAllOrdered()
+				: reservationRepository.findAllForDate(date);
+		return reservations.stream().map(this::toView).toList();
+	}
+
+	@Transactional
+	public CancellationDetails cancel(Long reservationId) {
+		Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
+				.orElseThrow(() -> new ReservationNotFoundException("No existe la reserva indicada."));
+		boolean alreadyCancelled = reservation.getStatus() == ReservationStatus.CANCELLED;
+		if (!alreadyCancelled) {
+			reservation.cancel();
+			reservationRepository.saveAndFlush(reservation);
+		}
+		return new CancellationDetails(toDetails(reservation), alreadyCancelled);
+	}
+
+	private ReservationView toView(Reservation reservation) {
+		return new ReservationView(reservation.getId(), reservation.getRoomId(), reservation.getRoomName(),
+				reservation.getPlayerName(), reservation.getPlayerEmail(), reservation.getDate(),
+				reservation.getStartTime(), reservation.getEndTime(), reservation.getEstado());
+	}
+
+	private ReservationDetails toDetails(Reservation reservation) {
+		return new ReservationDetails(reservation.getId(), reservation.getRoomId(), reservation.getRoomName(),
+				reservation.getPlayerName(), reservation.getPlayerEmail(), reservation.getDate(),
+				reservation.getStartTime(), reservation.getEndTime(), reservation.getStatus());
 	}
 }

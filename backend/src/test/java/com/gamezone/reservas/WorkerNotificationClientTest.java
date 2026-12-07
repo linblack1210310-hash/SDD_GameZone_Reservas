@@ -45,6 +45,32 @@ class WorkerNotificationClientTest {
 	}
 
 	@Test
+	void postsCancellationPayloadToConfiguredWorkerUrl() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		WorkerNotificationClient client = new WorkerNotificationClient(builder, "http://worker.test");
+		server.expect(requestTo("http://worker.test/notify"))
+				.andExpect(method(HttpMethod.POST))
+				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
+				.andExpect(content().json("""
+						{
+						  "tipo": "CANCELACION",
+						  "to": "juan@example.com",
+						  "jugadorNombre": "Juan",
+						  "salaNombre": "PS5",
+						  "fecha": "2026-12-07",
+						  "horaInicio": "16:00",
+						  "horaFin": "18:00"
+						}
+						"""))
+				.andRespond(withSuccess());
+
+		client.sendCancellation(details());
+
+		server.verify();
+	}
+
+	@Test
 	void wrapsWorkerErrorForReservationService() {
 		RestClient.Builder builder = RestClient.builder();
 		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

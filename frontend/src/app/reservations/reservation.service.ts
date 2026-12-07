@@ -3,9 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   CreateReservation,
+  CancellationApiResponse,
+  CancellationResult,
   ReservationApiRequest,
   ReservationApiResponse,
-  ReservationResult
+  ReservationApiView,
+  ReservationResult,
+  ReservationView
 } from './reservation';
 
 @Injectable({ providedIn: 'root' })
@@ -37,5 +41,36 @@ export class ReservationService {
         message: response.mensaje
       }))
     );
+  }
+
+  listReservations(date?: string): Observable<ReservationView[]> {
+    const request = date
+      ? this.http.get<ReservationApiView[]>('/api/reservas', { params: { fecha: date } })
+      : this.http.get<ReservationApiView[]>('/api/reservas');
+    return request.pipe(map((reservations) => reservations.map((reservation) => this.mapReservation(reservation))));
+  }
+
+  cancelReservation(id: number): Observable<CancellationResult> {
+    return this.http.patch<CancellationApiResponse>(`/api/reservas/${id}/cancelar`, null).pipe(
+      map((response) => ({
+        ...this.mapReservation(response),
+        notificationSent: response.notificacionEnviada,
+        message: response.mensaje
+      }))
+    );
+  }
+
+  private mapReservation(reservation: ReservationApiView): ReservationView {
+    return {
+      id: reservation.id,
+      roomId: reservation.salaId,
+      roomName: reservation.salaNombre,
+      playerName: reservation.jugadorNombre,
+      playerEmail: reservation.jugadorEmail,
+      date: reservation.fecha,
+      startTime: reservation.horaInicio,
+      endTime: reservation.horaFin,
+      status: reservation.estado
+    };
   }
 }

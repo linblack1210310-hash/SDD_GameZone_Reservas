@@ -2,10 +2,11 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { Room } from './room';
 import { RoomService } from './room.service';
 import { ReservationFormComponent } from '../reservations/reservation-form.component';
+import { ReservationsListComponent } from '../reservations/reservations-list.component';
 
 @Component({
   selector: 'app-room-list',
-  imports: [ReservationFormComponent],
+  imports: [ReservationFormComponent, ReservationsListComponent],
   templateUrl: './room-list.component.html',
   styleUrl: './room-list.component.css'
 })

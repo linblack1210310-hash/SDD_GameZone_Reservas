@@ -115,4 +115,79 @@ describe('ReservationService', () => {
 
     expect(errorMessage).toBe('El horario solicitado se cruza con una reserva confirmada.');
   });
+
+  it('lists reservations with an optional date filter and maps contract fields', () => {
+    let reservations: unknown;
+    service.listReservations('2026-12-07').subscribe((result) => reservations = result);
+
+    const request = httpTesting.expectOne('/api/reservas?fecha=2026-12-07');
+    expect(request.request.method).toBe('GET');
+    request.flush([{
+      id: 8,
+      salaId: 2,
+      salaNombre: 'PS5',
+      jugadorNombre: 'Juan',
+      jugadorEmail: 'juan@example.com',
+      fecha: '2026-12-07',
+      horaInicio: '16:00',
+      horaFin: '18:00',
+      estado: 'CANCELADA'
+    }]);
+
+    expect(reservations).toEqual([{
+      id: 8,
+      roomId: 2,
+      roomName: 'PS5',
+      playerName: 'Juan',
+      playerEmail: 'juan@example.com',
+      date: '2026-12-07',
+      startTime: '16:00',
+      endTime: '18:00',
+      status: 'CANCELADA'
+    }]);
+  });
+
+  it('lists all reservations without adding a date query parameter', () => {
+    service.listReservations().subscribe();
+
+    const request = httpTesting.expectOne('/api/reservas');
+    expect(request.request.method).toBe('GET');
+    request.flush([]);
+  });
+
+  it('cancels a reservation and maps notification details', () => {
+    let result: unknown;
+    service.cancelReservation(8).subscribe((response) => result = response);
+
+    const request = httpTesting.expectOne('/api/reservas/8/cancelar');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toBeNull();
+    request.flush({
+      id: 8,
+      salaId: 2,
+      salaNombre: 'PS5',
+      jugadorNombre: 'Juan',
+      jugadorEmail: 'juan@example.com',
+      fecha: '2026-12-07',
+      horaInicio: '16:00',
+      horaFin: '18:00',
+      estado: 'CANCELADA',
+      notificacionEnviada: false,
+      mensaje: 'Reserva cancelada, pero no se pudo enviar el correo de cancelación.'
+    });
+
+    expect(result).toEqual({
+      id: 8,
+      roomId: 2,
+      roomName: 'PS5',
+      playerName: 'Juan',
+      playerEmail: 'juan@example.com',
+      date: '2026-12-07',
+      startTime: '16:00',
+      endTime: '18:00',
+      status: 'CANCELADA',
+      notificationSent: false,
+      message: 'Reserva cancelada, pero no se pudo enviar el correo de cancelación.'
+    });
+  });
 });

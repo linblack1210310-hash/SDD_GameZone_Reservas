@@ -109,4 +109,8 @@ public class Reservation {
 	ReservationStatus getStatus() {
 		return status;
 	}
+
+	void cancel() {
+		status = ReservationStatus.CANCELLED;
+	}
 }

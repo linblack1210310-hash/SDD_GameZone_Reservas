@@ -16,7 +16,15 @@ public record WorkerNotificationRequest(
 	private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
 	static WorkerNotificationRequest confirmation(ReservationDetails reservation) {
-		return new WorkerNotificationRequest("CONFIRMACION", reservation.playerEmail(),
+		return notification("CONFIRMACION", reservation);
+	}
+
+	static WorkerNotificationRequest cancellation(ReservationDetails reservation) {
+		return notification("CANCELACION", reservation);
+	}
+
+	private static WorkerNotificationRequest notification(String type, ReservationDetails reservation) {
+		return new WorkerNotificationRequest(type, reservation.playerEmail(),
 				reservation.playerName(), reservation.roomName(), reservation.date().toString(),
 				reservation.startTime().format(TIME_FORMAT), reservation.endTime().format(TIME_FORMAT));
 	}

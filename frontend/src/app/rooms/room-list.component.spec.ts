@@ -27,6 +27,7 @@ describe('RoomListComponent', () => {
       { id: 4, nombre: 'Xbox Series X', plataforma: 'Xbox Series X', capacidad: 4, tarifaHora: 20000, activa: true },
       { id: 5, nombre: 'Switch 2', plataforma: 'Nintendo Switch 2', capacidad: 4, tarifaHora: 18000, activa: true }
     ]);
+    httpTesting.expectOne('/api/reservas').flush([]);
     fixture.detectChanges();
 
     const cards = fixture.nativeElement.querySelectorAll('.room-card');
@@ -46,6 +47,7 @@ describe('RoomListComponent', () => {
       status: 500,
       statusText: 'Server Error'
     });
+    httpTesting.expectOne('/api/reservas').flush([]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)

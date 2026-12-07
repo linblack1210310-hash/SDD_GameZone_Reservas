@@ -4,8 +4,8 @@ export interface Env {
   RESEND_FROM?: string;
 }
 
-interface ConfirmationNotification {
-  tipo: 'CONFIRMACION';
+interface Notification {
+  tipo: 'CONFIRMACION' | 'CANCELACION';
   to: string;
   jugadorNombre: string;
   salaNombre: string;
@@ -41,14 +41,14 @@ const isValidDate = (value: string): boolean => {
 const isValidTime = (value: string): boolean =>
   /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
-const parseNotification = (value: unknown): ConfirmationNotification | null => {
+const parseNotification = (value: unknown): Notification | null => {
   if (typeof value !== 'object' || value === null) {
     return null;
   }
 
   const candidate = value as Record<string, unknown>;
   if (
-    candidate.tipo !== 'CONFIRMACION' ||
+    (candidate.tipo !== 'CONFIRMACION' && candidate.tipo !== 'CANCELACION') ||
     typeof candidate.to !== 'string' ||
     !isEmail(candidate.to) ||
     typeof candidate.jugadorNombre !== 'string' ||
@@ -67,7 +67,7 @@ const parseNotification = (value: unknown): ConfirmationNotification | null => {
   }
 
   return {
-    tipo: 'CONFIRMACION',
+    tipo: candidate.tipo,
     to: candidate.to,
     jugadorNombre: candidate.jugadorNombre,
     salaNombre: candidate.salaNombre,
@@ -89,12 +89,14 @@ const escapeHtml = (value: string): string =>
     }
   });
 
-const createEmail = (notification: ConfirmationNotification, from: string): ResendMessage => ({
+const createEmail = (notification: Notification, from: string): ResendMessage => ({
   from,
   to: [notification.to],
-  subject: 'Confirmación de reserva GameZone',
+  subject: notification.tipo === 'CONFIRMACION'
+    ? 'Confirmación de reserva GameZone'
+    : 'Cancelación de reserva GameZone',
   html: `<p>Hola ${escapeHtml(notification.jugadorNombre)},</p>
-    <p>Tu reserva en ${escapeHtml(notification.salaNombre)} está confirmada.</p>
+    <p>Tu reserva en ${escapeHtml(notification.salaNombre)} ${notification.tipo === 'CONFIRMACION' ? 'está confirmada' : 'fue cancelada'}.</p>
     <p>Fecha: ${escapeHtml(notification.fecha)}<br>
     Horario: ${escapeHtml(notification.horaInicio)} - ${escapeHtml(notification.horaFin)}</p>`
 });
@@ -120,7 +122,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
   const notification = parseNotification(body);
   if (!notification) {
-    return jsonResponse(400, { mensaje: 'El payload de confirmación no es válido.' });
+    return jsonResponse(400, { mensaje: 'El payload de notificación no es válido.' });
   }
 
   if (!env.RESEND_API_KEY || !env.RESEND_API_URL || !env.RESEND_FROM) {
@@ -139,17 +141,28 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS)
     });
   } catch (error) {
-    if (error instanceof TypeError || (error instanceof DOMException && error.name === 'AbortError')) {
+    if (
+      error instanceof TypeError ||
+      (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+    ) {
       return jsonResponse(502, { mensaje: 'No se pudo conectar con el servicio de correo.' });
     }
     throw error;
   }
 
   if (!resendResponse.ok) {
-    return jsonResponse(502, { mensaje: 'Resend no pudo enviar el correo de confirmación.' });
+    return jsonResponse(502, {
+      mensaje: notification.tipo === 'CONFIRMACION'
+        ? 'Resend no pudo enviar el correo de confirmación.'
+        : 'Resend no pudo enviar el correo de cancelación.'
+    });
   }
 
-  return jsonResponse(200, { mensaje: 'Correo de confirmación enviado.' });
+  return jsonResponse(200, {
+    mensaje: notification.tipo === 'CONFIRMACION'
+      ? 'Correo de confirmación enviado.'
+      : 'Correo de cancelación enviado.'
+  });
 }
 
 export default {

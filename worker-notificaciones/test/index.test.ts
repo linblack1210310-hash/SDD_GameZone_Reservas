@@ -11,6 +11,8 @@ const payload = {
   horaFin: '18:00'
 };
 
+const cancellationPayload = { ...payload, tipo: 'CANCELACION' };
+
 const configuredEnv: Env = {
   RESEND_API_KEY: 'test-key',
   RESEND_API_URL: 'https://resend.test/emails',
@@ -67,11 +69,32 @@ describe('notification Worker', () => {
     expect(resendBody.html).toContain('&lt;script&gt;');
   });
 
+  it('sends a cancellation email with escaped user-provided HTML', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'test-message-id' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(
+      request({ ...cancellationPayload, salaNombre: '<b>PS5</b>' }),
+      configuredEnv
+    );
+    const body = await response.json() as { mensaje: string };
+    const resendBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      subject: string;
+      html: string;
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.mensaje).toBe('Correo de cancelación enviado.');
+    expect(resendBody.subject).toBe('Cancelación de reserva GameZone');
+    expect(resendBody.html).toContain('fue cancelada');
+    expect(resendBody.html).toContain('&lt;b&gt;PS5&lt;/b&gt;');
+  });
+
   it('rejects invalid payload without calling Resend', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    const response = await handleRequest(request({ ...payload, tipo: 'CANCELACION' }), configuredEnv);
+    const response = await handleRequest(request({ ...payload, tipo: 'NO_VALIDO' }), configuredEnv);
 
     expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -97,10 +120,31 @@ describe('notification Worker', () => {
   });
 
   it('times out Resend requests before the backend response deadline', async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new DOMException('Request aborted', 'AbortError'));
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException('Request timed out', 'TimeoutError'));
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleRequest(request(payload), configuredEnv);
+
+    expect(response.status).toBe(502);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('reports Resend errors for cancellation requests', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('upstream error', { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(cancellationPayload), configuredEnv);
+    const body = await response.json() as { mensaje: string };
+
+    expect(response.status).toBe(502);
+    expect(body.mensaje).toBe('Resend no pudo enviar el correo de cancelación.');
+  });
+
+  it('times out Resend cancellation requests', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException('Request aborted', 'AbortError'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(cancellationPayload), configuredEnv);
 
     expect(response.status).toBe(502);
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);

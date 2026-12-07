@@ -4,6 +4,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -97,6 +99,67 @@ class ReservationControllerTest {
 						""".formatted(LocalDate.now().minusDays(1))))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensaje").exists());
+	}
+
+	@Test
+	void listsReservationsWithoutDateFilter() throws Exception {
+		when(reservationService.findAll(null)).thenReturn(java.util.List.of(
+				new ReservationView(7L, 2L, "PS5", "Juan", "juan@example.com",
+						LocalDate.now().plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0), "CONFIRMADA")));
+
+		mockMvc.perform(get("/api/reservas"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].jugadorNombre").value("Juan"))
+				.andExpect(jsonPath("$[0].estado").value("CONFIRMADA"))
+				.andExpect(jsonPath("$[0].notificacionEnviada").doesNotExist());
+
+		verify(reservationService).findAll(null);
+	}
+
+	@Test
+	void filtersReservationsByDate() throws Exception {
+		LocalDate date = LocalDate.now().plusDays(2);
+		when(reservationService.findAll(date)).thenReturn(java.util.List.of());
+
+		mockMvc.perform(get("/api/reservas").param("fecha", date.toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isEmpty());
+
+		verify(reservationService).findAll(date);
+	}
+
+	@Test
+	void rejectsInvalidDateFilter() throws Exception {
+		mockMvc.perform(get("/api/reservas").param("fecha", "not-a-date"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensaje").value("fecha debe tener formato YYYY-MM-DD"));
+	}
+
+	@Test
+	void cancelsReservationAndReturnsNotificationResult() throws Exception {
+		when(reservationService.cancel(7L)).thenReturn(new ReservationResponse(
+				7L, 2L, "PS5", "Juan", "juan@example.com",
+				LocalDate.now().plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0),
+				"CANCELADA", false, "Reserva cancelada, pero no se pudo enviar el correo de cancelación."));
+
+		mockMvc.perform(patch("/api/reservas/7/cancelar"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.estado").value("CANCELADA"))
+				.andExpect(jsonPath("$.notificacionEnviada").value(false))
+				.andExpect(jsonPath("$.mensaje").value(
+						"Reserva cancelada, pero no se pudo enviar el correo de cancelación."));
+
+		verify(reservationService).cancel(7L);
+	}
+
+	@Test
+	void returnsNotFoundWhenReservationDoesNotExist() throws Exception {
+		when(reservationService.cancel(404L))
+				.thenThrow(new ReservationNotFoundException("No existe la reserva indicada."));
+
+		mockMvc.perform(patch("/api/reservas/404/cancelar"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.mensaje").value("No existe la reserva indicada."));
 	}
 
 	private String validRequest() {

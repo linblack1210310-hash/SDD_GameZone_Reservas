@@ -1,0 +1,62 @@
+<section class="reservations-page" aria-labelledby="reservations-title">
+  <h2 id="reservations-title">Reservas</h2>
+
+  <div class="filter">
+    <label for="reservation-date">Filtrar por fecha</label>
+    <input id="reservation-date" type="date" [value]="date()" (change)="onDateChange($event)">
+    <button type="button" (click)="loadReservations()">Filtrar</button>
+    <button type="button" (click)="clearDate()">Ver todas</button>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Cargando reservas...</p>
+  } @else {
+    @if (error()) {
+      <p class="error-message" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    @if (reservations().length === 0 && !error()) {
+      <p>No hay reservas para mostrar.</p>
+    } @else if (reservations().length > 0) {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Horario</th>
+              <th scope="col">Sala</th>
+              <th scope="col">Jugador</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (reservation of reservations(); track reservation.id) {
+              <tr>
+                <td>{{ reservation.date }}</td>
+                <td>{{ reservation.startTime }} - {{ reservation.endTime }}</td>
+                <td>{{ reservation.roomName }}</td>
+                <td>{{ reservation.playerName }}</td>
+                <td>{{ reservation.status }}</td>
+                <td>
+                  @if (reservation.status === 'CONFIRMADA') {
+                    <button
+                      type="button"
+                      [disabled]="cancellingId() !== null"
+                      (click)="cancelReservation(reservation)">
+                      {{ cancellingId() === reservation.id ? 'Cancelando...' : 'Cancelar' }}
+                    </button>
+                  } @else {
+                    <span>-</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

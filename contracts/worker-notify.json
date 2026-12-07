@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Confirmacion de reserva para Worker de notificaciones",
+  "title": "Notificacion de reserva para Worker",
   "description": "Payload JSON para POST /notify. horaFin debe ser posterior a horaInicio.",
   "type": "object",
   "additionalProperties": false,
@@ -15,7 +15,7 @@
   ],
   "properties": {
     "tipo": {
-      "const": "CONFIRMACION"
+      "enum": ["CONFIRMACION", "CANCELACION"]
     },
     "to": {
       "type": "string",
@@ -47,6 +47,15 @@
   "examples": [
     {
       "tipo": "CONFIRMACION",
+      "to": "jugador@example.com",
+      "jugadorNombre": "Juan",
+      "salaNombre": "Sala PlayStation 5",
+      "fecha": "2026-12-07",
+      "horaInicio": "16:00",
+      "horaFin": "18:00"
+    },
+    {
+      "tipo": "CANCELACION",
       "to": "jugador@example.com",
       "jugadorNombre": "Juan",
       "salaNombre": "Sala PlayStation 5",

@@ -18,11 +18,20 @@ public class WorkerNotificationClient implements NotificationClient {
 
 	@Override
 	public void sendConfirmation(ReservationDetails reservation) {
+		send(WorkerNotificationRequest.confirmation(reservation));
+	}
+
+	@Override
+	public void sendCancellation(ReservationDetails reservation) {
+		send(WorkerNotificationRequest.cancellation(reservation));
+	}
+
+	private void send(WorkerNotificationRequest request) {
 		try {
 			restClient.post()
 					.uri("/notify")
 					.contentType(MediaType.APPLICATION_JSON)
-					.body(WorkerNotificationRequest.confirmation(reservation))
+					.body(request)
 					.retrieve()
 					.toBodilessEntity();
 		} catch (RestClientException exception) {

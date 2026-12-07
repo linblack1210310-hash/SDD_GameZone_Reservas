@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -55,6 +56,65 @@ class ReservationServiceTest {
 		verifyNoMoreInteractions(persistenceService, notificationClient);
 	}
 
+	@Test
+	void sendsCancellationAfterPersistenceAndReturnsSuccessfulResponse() {
+		ReservationDetails cancelled = cancelledDetails();
+		when(persistenceService.cancel(10L)).thenReturn(new CancellationDetails(cancelled, false));
+
+		ReservationResponse response = service.cancel(10L);
+
+		assertEquals("CANCELADA", response.status());
+		assertEquals(true, response.notificationSent());
+		assertEquals("Reserva cancelada y correo de cancelación enviado.", response.message());
+		InOrder order = inOrder(persistenceService, notificationClient);
+		order.verify(persistenceService).cancel(10L);
+		order.verify(notificationClient).sendCancellation(cancelled);
+	}
+
+	@Test
+	void doesNotResendNotificationForRepeatedCancellation() {
+		when(persistenceService.cancel(10L))
+				.thenReturn(new CancellationDetails(cancelledDetails(), true));
+
+		ReservationResponse response = service.cancel(10L);
+
+		assertEquals("CANCELADA", response.status());
+		assertEquals(false, response.notificationSent());
+		assertEquals("La reserva ya estaba cancelada; no se envió un nuevo correo.", response.message());
+		org.mockito.Mockito.verify(persistenceService).cancel(10L);
+		verifyNoMoreInteractions(persistenceService, notificationClient);
+	}
+
+	@Test
+	void keepsCancellationWhenNotificationFails() {
+		ReservationDetails cancelled = cancelledDetails();
+		when(persistenceService.cancel(10L)).thenReturn(new CancellationDetails(cancelled, false));
+		org.mockito.Mockito.doThrow(new NotificationException("Worker unavailable", new RuntimeException()))
+				.when(notificationClient).sendCancellation(cancelled);
+
+		ReservationResponse response = service.cancel(10L);
+
+		assertEquals("CANCELADA", response.status());
+		assertEquals(false, response.notificationSent());
+		assertEquals("Reserva cancelada, pero no se pudo enviar el correo de cancelación.", response.message());
+		InOrder order = inOrder(persistenceService, notificationClient);
+		order.verify(persistenceService).cancel(10L);
+		order.verify(notificationClient).sendCancellation(cancelled);
+		verifyNoMoreInteractions(persistenceService, notificationClient);
+	}
+
+	@Test
+	void delegatesReservationListingWithOptionalDate() {
+		LocalDate date = LocalDate.now().plusDays(1);
+		List<ReservationView> reservations = List.of();
+		when(persistenceService.findAll(date)).thenReturn(reservations);
+
+		assertEquals(reservations, service.findAll(date));
+
+		org.mockito.Mockito.verify(persistenceService).findAll(date);
+		verifyNoMoreInteractions(persistenceService, notificationClient);
+	}
+
 	private ReservationRequest request() {
 		return new ReservationRequest(2L, "Juan", "juan@example.com",
 				LocalDate.now().plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0));
@@ -63,5 +123,11 @@ class ReservationServiceTest {
 	private ReservationDetails details() {
 		return new ReservationDetails(10L, 2L, "PS5", "Juan", "juan@example.com",
 				LocalDate.now().plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0));
+	}
+
+	private ReservationDetails cancelledDetails() {
+		return new ReservationDetails(10L, 2L, "PS5", "Juan", "juan@example.com",
+				LocalDate.now().plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0),
+				ReservationStatus.CANCELLED);
 	}
 }
