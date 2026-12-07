@@ -13,4 +13,4 @@
 - [x] T11: Implementar formulario standalone y pruebas de validación local, bloqueo de envío inválido, éxito y errores del servidor (`ng test --watch=false` pasa).
 - [x] T12: Ejecutar todas las pruebas backend (26), frontend (11) y Worker (7), Worker typecheck y build Angular; todos pasan.
 - [ ] T13: Smoke test real de Neon y correo pospuesto a la spec 004 por decisión del usuario; queda pendiente la validación con entorno Worker desplegado.
-- [ ] T14: Verificar `000-setup` y `origin`; crear commit descriptivo y hacer `git push origin main` para el trabajo completado T1-T12, dejando T13 pendiente.
+- [x] T14: Verificar `000-setup` y `origin`; commit `6b336ef` con el trabajo T1-T12 publicado en `origin/main`. T13 permanece pendiente hasta el despliegue de la spec 004, por decisión del usuario.
