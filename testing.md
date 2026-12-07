@@ -4,10 +4,11 @@
 - HealthControllerTest: GET /api/health → 200 {"status":"ok"}
 - DataInitializerTest: siembra 5 salas solo si tabla vacía (idempotente)
 - SalaControllerTest: GET /api/salas → 200 + 5 elementos
-- ReservaServiceTest: validaciones (email, fecha pasada, horaFin<=horaInicio)
-- ReservaServiceTest: solape exacto/parcial/sin solape → excepción o éxito
-- ReservaControllerTest: POST 201, 400, 409; GET 200; PATCH 200/404
-- NotificacionClientTest: MockRestServiceServer verifica URL y payload
+- ReservationRequestTest: email, fecha pasada, campos requeridos y horaFin<=horaInicio
+- ReservationPersistenceServiceTest: solape exacto/parcial, intervalo contiguo y sala inactiva
+- ReservationServiceTest: envío exitoso y fallo de notificación sin revertir la reserva
+- ReservationControllerTest: POST 201/400/409 y cuerpo de respuesta aprobado
+- WorkerNotificationClientTest: MockRestServiceServer verifica URL, payload y fallo remoto
 
 Comando: cd backend && ./mvnw test
 
@@ -21,9 +22,10 @@ Comando: cd backend && ./mvnw test
 Comando: cd frontend && ng test --watch=false
 
 ## Worker (Vitest)
-- index.test.ts: POST /notify con tipo CONFIRMACION llama a Resend con payload correcto
-- index.test.ts: tipo CANCELACION envía correo de cancelación
-- index.test.ts: sin RESEND_API_KEY responde 500
+- index.test.ts: CONFIRMACION válida llama a Resend con payload correcto
+- index.test.ts: rechaza payload inválido y configuración incompleta
+- index.test.ts: reporta fallos de Resend sin exponer su respuesta
+- `npm run typecheck`: valida tipos TypeScript
 
 Comando: cd worker-notificaciones && npm test
 

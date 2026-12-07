@@ -16,4 +16,7 @@
       }
     </section>
   }
+  @if (!loading() && !error()) {
+    <app-reservation-form [rooms]="rooms()" />
+  }
 </main>

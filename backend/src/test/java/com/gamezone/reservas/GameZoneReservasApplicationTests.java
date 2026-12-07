@@ -15,6 +15,9 @@ class GameZoneReservasApplicationTests {
 	@MockitoBean
 	private RoomRepository roomRepository;
 
+	@MockitoBean
+	private ReservationRepository reservationRepository;
+
 	@Test
 	void contextLoads() {
 	}

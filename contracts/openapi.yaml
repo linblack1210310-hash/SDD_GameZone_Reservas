@@ -50,9 +50,50 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/ReservaRequest' }
       responses:
-        '201': { description: Creada }
-        '400': { description: Datos inválidos }
-        '409': { description: Cruce de horario }
+        '201':
+          description: Reserva confirmada. Si falla el correo, la reserva permanece guardada y se indica en el cuerpo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservaCreada' }
+              examples:
+                correoEnviado:
+                  summary: Reserva confirmada y correo enviado
+                  value:
+                    id: 1
+                    salaId: 2
+                    salaNombre: Sala PlayStation 5
+                    jugadorNombre: Juan
+                    jugadorEmail: jugador@example.com
+                    fecha: '2026-12-07'
+                    horaInicio: '16:00'
+                    horaFin: '18:00'
+                    estado: CONFIRMADA
+                    notificacionEnviada: true
+                    mensaje: Reserva confirmada y correo enviado.
+                falloCorreo:
+                  summary: Reserva confirmada, pero correo no enviado
+                  value:
+                    id: 1
+                    salaId: 2
+                    salaNombre: Sala PlayStation 5
+                    jugadorNombre: Juan
+                    jugadorEmail: jugador@example.com
+                    fecha: '2026-12-07'
+                    horaInicio: '16:00'
+                    horaFin: '18:00'
+                    estado: CONFIRMADA
+                    notificacionEnviada: false
+                    mensaje: Reserva confirmada, pero no se pudo enviar el correo.
+        '400':
+          description: Datos inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: Cruce de horario con una reserva confirmada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
   /api/reservas/{id}/cancelar:
     patch:
       summary: Cancela una reserva y libera horario
@@ -84,8 +125,8 @@ components:
         jugadorNombre: { type: string }
         jugadorEmail: { type: string, format: email }
         fecha: { type: string, format: date }
-        horaInicio: { type: string, example: '16:00' }
-        horaFin: { type: string, example: '18:00' }
+        horaInicio: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$', example: '16:00' }
+        horaFin: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$', example: '18:00' }
     Reserva:
       type: object
       properties:
@@ -98,3 +139,23 @@ components:
         horaInicio: { type: string }
         horaFin: { type: string }
         estado: { type: string, enum: [CONFIRMADA, CANCELADA] }
+    ReservaCreada:
+      type: object
+      required: [id, salaId, salaNombre, jugadorNombre, jugadorEmail, fecha, horaInicio, horaFin, estado, notificacionEnviada, mensaje]
+      properties:
+        id: { type: integer }
+        salaId: { type: integer }
+        salaNombre: { type: string }
+        jugadorNombre: { type: string }
+        jugadorEmail: { type: string, format: email }
+        fecha: { type: string, format: date }
+        horaInicio: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$', example: '16:00' }
+        horaFin: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$', example: '18:00' }
+        estado: { type: string, enum: [CONFIRMADA] }
+        notificacionEnviada: { type: boolean }
+        mensaje: { type: string }
+    ErrorResponse:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }

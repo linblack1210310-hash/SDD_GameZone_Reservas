@@ -1,9 +1,58 @@
 {
-  "tipo": "CONFIRMACION",
-  "to": "jugador@example.com",
-  "jugadorNombre": "Juan",
-  "salaNombre": "Sala PlayStation 5",
-  "fecha": "2026-12-07",
-  "horaInicio": "16:00",
-  "horaFin": "18:00"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Confirmacion de reserva para Worker de notificaciones",
+  "description": "Payload JSON para POST /notify. horaFin debe ser posterior a horaInicio.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tipo",
+    "to",
+    "jugadorNombre",
+    "salaNombre",
+    "fecha",
+    "horaInicio",
+    "horaFin"
+  ],
+  "properties": {
+    "tipo": {
+      "const": "CONFIRMACION"
+    },
+    "to": {
+      "type": "string",
+      "format": "email"
+    },
+    "jugadorNombre": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "salaNombre": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "fecha": {
+      "type": "string",
+      "format": "date"
+    },
+    "horaInicio": {
+      "type": "string",
+      "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "horaFin": {
+      "type": "string",
+      "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  },
+  "examples": [
+    {
+      "tipo": "CONFIRMACION",
+      "to": "jugador@example.com",
+      "jugadorNombre": "Juan",
+      "salaNombre": "Sala PlayStation 5",
+      "fecha": "2026-12-07",
+      "horaInicio": "16:00",
+      "horaFin": "18:00"
+    }
+  ]
 }

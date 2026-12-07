@@ -1,0 +1,57 @@
+<section class="reservation-section" aria-labelledby="reservation-title">
+  <h2 id="reservation-title">Reservar una sala</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="reservation-room">Sala</label>
+    <select id="reservation-room" formControlName="roomId" required>
+      <option [ngValue]="null">Selecciona una sala</option>
+      @for (room of rooms(); track room.id) {
+        @if (room.active) {
+          <option [ngValue]="room.id">{{ room.name }}</option>
+        }
+      }
+    </select>
+
+    <label for="reservation-date">Fecha</label>
+    <input id="reservation-date" type="date" formControlName="date" [min]="minDate" required>
+
+    <div class="time-fields">
+      <div>
+        <label for="reservation-start">Hora de inicio</label>
+        <input id="reservation-start" type="time" formControlName="startTime" required>
+      </div>
+      <div>
+        <label for="reservation-end">Hora de fin</label>
+        <input id="reservation-end" type="time" formControlName="endTime" required>
+      </div>
+    </div>
+    @if (form.hasError('invalidTimeRange') &&
+      (form.controls.startTime.touched || form.controls.endTime.touched)) {
+      <p class="error-message" role="alert">La hora de fin debe ser posterior a la hora de inicio.</p>
+    }
+
+    <label for="reservation-player-name">Nombre</label>
+    <input id="reservation-player-name" type="text" formControlName="playerName" required>
+
+    <label for="reservation-player-email">Correo electrónico</label>
+    <input id="reservation-player-email" type="email" formControlName="playerEmail" required>
+    @if (form.controls.playerEmail.invalid && form.controls.playerEmail.touched) {
+      <p class="error-message" role="alert">Ingresa un correo electrónico válido.</p>
+    }
+    @if (form.controls.date.hasError('pastDate') && form.controls.date.touched) {
+      <p class="error-message" role="alert">La fecha no puede estar en el pasado.</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid || submitting()">
+      {{ submitting() ? 'Enviando...' : 'Confirmar reserva' }}
+    </button>
+  </form>
+
+  @if (result(); as reservation) {
+    <p role="status" [class.error-message]="!reservation.notificationSent">
+      {{ reservation.message }}
+    </p>
+  }
+  @if (errorMessage()) {
+    <p class="error-message" role="alert">{{ errorMessage() }}</p>
+  }
+</section>

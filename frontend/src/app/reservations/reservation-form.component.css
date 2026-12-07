@@ -1,0 +1,35 @@
+.reservation-section {
+  margin-top: 2rem;
+  max-width: 36rem;
+}
+
+.reservation-section form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.time-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.time-fields > div {
+  display: grid;
+  gap: 0.6rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.65rem;
+}
+
+button {
+  margin-top: 0.5rem;
+}
+
+.error-message {
+  color: #b91c1c;
+}

@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handleRequest, type Env } from '../src/index';
+
+const payload = {
+  tipo: 'CONFIRMACION',
+  to: 'jugador@example.com',
+  jugadorNombre: 'Juan',
+  salaNombre: 'Sala PS5',
+  fecha: '2026-12-07',
+  horaInicio: '16:00',
+  horaFin: '18:00'
+};
+
+const configuredEnv: Env = {
+  RESEND_API_KEY: 'test-key',
+  RESEND_API_URL: 'https://resend.test/emails',
+  RESEND_FROM: 'onboarding@example.test'
+};
+
+const request = (body: unknown, path = '/notify', method = 'POST'): Request =>
+  new Request(`https://worker.test${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('notification Worker', () => {
+  it('sends a confirmation through the configured Resend endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'test-message-id' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(payload), configuredEnv);
+    const body = await response.json() as { mensaje: string };
+
+    expect(response.status).toBe(200);
+    expect(body.mensaje).toContain('enviado');
+    expect(fetchMock).toHaveBeenCalledWith(
+      configuredEnv.RESEND_API_URL,
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-key',
+          'Content-Type': 'application/json'
+        }
+      })
+    );
+    const resendBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      to: string[];
+      html: string;
+    };
+    expect(resendBody.to).toEqual(['jugador@example.com']);
+    expect(resendBody.html).toContain('Juan');
+  });
+
+  it('escapes user-provided HTML in the confirmation email', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'test-message-id' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await handleRequest(request({ ...payload, jugadorNombre: '<script>alert(1)</script>' }), configuredEnv);
+
+    const resendBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as { html: string };
+    expect(resendBody.html).not.toContain('<script>');
+    expect(resendBody.html).toContain('&lt;script&gt;');
+  });
+
+  it('rejects invalid payload without calling Resend', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request({ ...payload, tipo: 'CANCELACION' }), configuredEnv);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an explicit error when Resend configuration is missing', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(payload), { RESEND_API_KEY: 'test-key' });
+
+    expect(response.status).toBe(500);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports Resend errors to the backend', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('upstream error', { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(payload), configuredEnv);
+
+    expect(response.status).toBe(502);
+  });
+
+  it('times out Resend requests before the backend response deadline', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException('Request aborted', 'AbortError'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(payload), configuredEnv);
+
+    expect(response.status).toBe(502);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('returns 404 for paths other than notify', async () => {
+    const response = await handleRequest(request(payload, '/unknown'), configuredEnv);
+
+    expect(response.status).toBe(404);
+  });
+});
