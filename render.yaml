@@ -13,6 +13,6 @@ services:
       - key: FRONTEND_ORIGIN
         sync: false
       - key: RESEND_FROM
-        value: onboarding@resend.dev
+        sync: false
       - key: JAVA_VERSION
         value: "21"

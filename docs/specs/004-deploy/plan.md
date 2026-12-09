@@ -1,22 +1,55 @@
-# Plan 004
+# Plan 004 — Despliegue CLI y secretos
 
-## Infra
-- render.yaml: servicio web Docker, env DATABASE_URL, WORKER_URL, FRONTEND_ORIGIN, RESEND_FROM.
-- deploy.ps1: gh repo, vercel --prod, wrangler deploy, curl Deploy Hook Render.
-- deploy.sh: equivalente bash.
-- deploy.md: pasos, URLs, evidencias.
+## Alcance
+- Preparar despliegues del backend en Render, frontend en Vercel y Worker en Cloudflare, con Neon como base de datos y Resend para correo.
+- Hacer que los scripts de despliegue validen sus requisitos y no creen repositorios públicos, creen commits ni suban cambios Git automáticamente.
+- Documentar configuración, autenticación, variables, pasos y smoke tests sin incluir secretos.
+- Añadir un proxy de Vercel para reenviar `/api/*` al backend usando `BACKEND_API_URL` configurada en el entorno de Vercel, sin codificar el host en el frontend.
+- Configurar CORS del backend para el origen del frontend y probar el origen permitido.
+- No ejecutar despliegues reales ni enviar correos reales hasta que la persona propietaria apruebe este plan, confirme el entorno y disponga de las cuentas y credenciales requeridas.
 
-## Backend
-- WebMvcConfigurer con CORS para FRONTEND_ORIGIN.
-- Dockerfile ya creado en 000.
+## Prerrequisitos para despliegues reales
 
-## Worker
-- wrangler secret put RESEND_API_KEY.
-- wrangler deploy.
+### Cuentas y accesos
+- GitHub: acceso al repositorio `linblack1210310-hash/SDD_GameZone_Reservas`. La CLI `gh` solo es necesaria si se conserva alguna operación GitHub en el flujo; los scripts no deben crear un repositorio nuevo.
+- Neon: proyecto PostgreSQL creado y una `DATABASE_URL` válida para el servicio de Render.
+- Render: servicio web creado o permisos para crearlo/configurarlo; definir las variables de entorno del backend. El hook de despliegue se trata como secreto.
+- Cloudflare: cuenta y permisos para desplegar Workers y gestionar secrets del Worker.
+- Vercel: cuenta y permisos sobre el proyecto frontend.
+- Resend: cuenta, API key y remitente/dominio habilitado para enviar los correos de prueba.
 
-## Verificación
-- Smoke test 3 URLs + correo real + git log grep secretos.
+### CLI y herramientas locales
+- Requeridas: Git, `curl`, Node.js 22, Java 21, `wrangler` y `vercel`.
+- `gh` es requerido solo para operaciones GitHub que se decida conservar.
+- Sesiones autenticadas en las CLIs que las requieran: `wrangler login` (o API token con permisos mínimos), `vercel login` y `gh auth login` si se usa `gh`.
+- Las versiones y el estado de autenticación deben verificarse antes de iniciar los scripts. No instalar dependencias nuevas sin aprobación.
+
+### Variables y secretos
+- Backend en Render: `DATABASE_URL`, `WORKER_URL`, `FRONTEND_ORIGIN` y `RESEND_FROM`.
+- Worker Cloudflare: `RESEND_API_URL` y `RESEND_FROM` como variables; `RESEND_API_KEY` como secret mediante Wrangler.
+- Despliegue de Render desde la máquina local: `RENDER_DEPLOY_HOOK`, si se usa el hook en vez del despliegue por CLI.
+- Configurar `FRONTEND_ORIGIN` con el dominio real de Vercel y `WORKER_URL` con la URL desplegada del Worker.
+- `DATABASE_URL`, `RENDER_DEPLOY_HOOK` y `RESEND_API_KEY` son sensibles: no imprimirlos, registrarlos, añadirlos al repositorio ni incluir sus valores en documentación. `.env` no se carga automáticamente en PowerShell ni Bash; cualquier carga local debe ser explícita y mantener el archivo ignorado por Git.
+- No hace falta guardar tokens de Vercel, Cloudflare o GitHub en archivos del repositorio cuando sus CLIs puedan autenticarse de forma interactiva.
+
+## Implementación propuesta
+1. Revisar `render.yaml` y la configuración existente del Worker; conservar secretos fuera de archivos versionados y alinear variables con el backend.
+2. Ajustar `deploy.ps1` y `deploy.sh` para comprobar requisitos/configuración antes de desplegar y ejecutar los despliegues de Worker, frontend y backend sin operaciones Git implícitas.
+3. Implementar el proxy de Vercel para `/api/*`, leer su destino desde `BACKEND_API_URL` y probar el reenvío de método, query, body y respuesta sin depender de servicios externos.
+4. Configurar CORS del backend mediante `FRONTEND_ORIGIN` y añadir una prueba unitaria de origen permitido y otro origen no autorizado.
+5. Completar `deploy.md` con prerrequisitos, autenticación, configuración de variables/secrets, orden de despliegue, recuperación ante fallos y smoke tests.
+6. Ejecutar validaciones locales sin credenciales de producción; los despliegues reales y pruebas de correo se hacen solo tras aprobación explícita y con las cuentas configuradas.
 
 ## Pruebas
-- CorsConfigTest (origen permitido).
-- Smoke test manual documentado.
+- Backend: prueba unitaria de CORS para el dominio permitido y un origen no permitido.
+- Scripts: comprobación sintáctica/estructural de PowerShell y Bash, y pruebas de preflight que no invoquen servicios externos ni impriman secretos.
+- Proxy Vercel: pruebas unitarias de destino configurado, método, query, payload, respuesta/error del backend y configuración ausente, usando fetch simulado.
+- Configuración: validar que `render.yaml` y la configuración del Worker solo contengan valores no secretos y que las variables requeridas estén documentadas.
+- Secretos: revisar el estado del repositorio y el historial de cambios con una búsqueda de patrones de credenciales, sin mostrar valores sensibles en la salida.
+- Smoke tests reales, después de aprobación: `GET /api/health`, carga del frontend, una reserva de prueba, correo de confirmación, cancelación, correo de cancelación y persistencia en Neon. Limpiar los datos de prueba si la aplicación lo permite.
+
+## Criterio de finalización
+- Pasan las pruebas locales pertinentes y quedan documentados los resultados.
+- Los tres servicios responden en sus URL HTTPS reales, CORS permite el dominio configurado y el flujo de reserva/cancelación notifica correctamente.
+- El proxy de Vercel dirige las rutas API al backend configurado y el flujo de reserva/cancelación del frontend funciona.
+- No hay secretos en los archivos versionados ni en los cambios realizados.

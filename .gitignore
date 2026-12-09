@@ -19,6 +19,7 @@ worker-notificaciones/.wrangler/
 .vscode/
 .idea/
 *.iml
+.vercel/
 
 # OS
 .DS_Store
