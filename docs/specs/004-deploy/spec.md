@@ -14,6 +14,7 @@ Desplegar backend (Render), frontend (Vercel), worker (Cloudflare) y BD (Neon) p
 - [ ] Los scripts no crean repositorios, no ejecutan git add/commit ni hacen push como efecto secundario del despliegue
 - [ ] Con Root Directory `frontend`, Vercel publica el build de Angular desde `dist/frontend/browser` según `angular.json` y `vercel.json`
 - [ ] Vercel reenvía `/api/*` a la función proxy ubicada dentro de `frontend/api/`; el proxy usa `BACKEND_API_URL` y conserva método, query, body y respuesta
+- [ ] El fallback SPA de Vercel excluye `/api/*`; `/api/health` ejecuta la función proxy y devuelve el cuerpo del backend, no `index.html` ni una respuesta vacía
 - [ ] Backend en Render responde HTTPS /api/health
 - [ ] Frontend en Vercel carga y reserva
 - [ ] Worker en Cloudflare envía correo real

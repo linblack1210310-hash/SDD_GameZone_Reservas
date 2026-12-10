@@ -2,6 +2,7 @@ const proxyPathParameter = '__vercel_proxy_path';
 
 const hopByHopHeaders = new Set([
   'connection',
+  'content-encoding',
   'content-length',
   'expect',
   'host',
@@ -98,6 +99,12 @@ export default {
         headers: filterHeaders(request.headers),
         body
       });
+      const responseBody = await backendResponse.arrayBuffer();
+      return new Response(responseBody.byteLength === 0 ? null : responseBody, {
+        status: backendResponse.status,
+        statusText: backendResponse.statusText,
+        headers: filterHeaders(backendResponse.headers)
+      });
     } catch (error) {
       console.error('No se pudo conectar con el backend desde el proxy de Vercel.', error);
       return Response.json(
@@ -105,11 +112,5 @@ export default {
         { status: 502 }
       );
     }
-
-    return new Response(backendResponse.body, {
-      status: backendResponse.status,
-      statusText: backendResponse.statusText,
-      headers: filterHeaders(backendResponse.headers)
-    });
   }
 };

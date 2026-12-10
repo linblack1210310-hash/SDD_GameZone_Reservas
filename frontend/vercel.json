@@ -8,7 +8,7 @@
       "destination": "/api/index?__vercel_proxy_path=:path*"
     },
     {
-      "source": "/:path*",
+      "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }
   ]

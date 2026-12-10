@@ -106,7 +106,7 @@ test('Vercel config matches Angular output and routes API before the SPA fallbac
     destination: '/api/index?__vercel_proxy_path=:path*'
   });
   assert.deepEqual(rewrites[1], {
-    source: '/:path*',
+    source: '/:path((?!api/).*)',
     destination: '/index.html'
   });
 });

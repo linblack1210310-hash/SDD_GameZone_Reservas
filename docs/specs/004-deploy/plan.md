@@ -6,6 +6,7 @@
 - Documentar configuración, autenticación, variables, pasos y smoke tests sin incluir secretos.
 - Añadir un proxy de Vercel para reenviar `/api/*` al backend usando `BACKEND_API_URL` configurada en el entorno de Vercel, sin codificar el host en el frontend.
 - Alinear el `outputPath` de Angular con el `outputDirectory` de Vercel cuando el Root Directory del proyecto es `frontend`, y configurar una rewrite explícita para `/api/*`.
+- Asegurar que el fallback SPA no coincida con rutas `/api/*` y que la función proxy transmita también el cuerpo de la respuesta upstream.
 - Configurar CORS del backend para el origen del frontend y probar el origen permitido.
 - No ejecutar despliegues reales ni enviar correos reales hasta que la persona propietaria apruebe este plan, confirme el entorno y disponga de las cuentas y credenciales requeridas.
 
@@ -40,13 +41,14 @@
 4. Configurar CORS del backend mediante `FRONTEND_ORIGIN` y añadir una prueba unitaria de origen permitido y otro origen no autorizado.
 5. Completar `deploy.md` con prerrequisitos, autenticación, configuración de variables/secrets, orden de despliegue, recuperación ante fallos y smoke tests.
 6. Ejecutar validaciones locales sin credenciales de producción; los despliegues reales y pruebas de correo se hacen solo tras aprobación explícita y con las cuentas configuradas.
-7. Para el fallo reportado en Vercel, configurar y probar el output estático de Angular y el enrutamiento del proxy bajo Root Directory `frontend`.
+7. Para el fallo reportado en Vercel, configurar y probar el output estático de Angular, excluir `/api/*` del fallback SPA y verificar cuerpo/status en la función proxy bajo Root Directory `frontend`.
 
 ## Pruebas
 - Backend: prueba unitaria de CORS para el dominio permitido y un origen no permitido.
 - Scripts: comprobación sintáctica/estructural de PowerShell y Bash, y pruebas de preflight que no invoquen servicios externos ni impriman secretos.
 - Proxy Vercel: pruebas unitarias de destino configurado, método, query, payload, respuesta/error del backend y configuración ausente, usando fetch simulado.
 - Vercel/Angular: validar que `outputDirectory` coincide con la ubicación efectiva de `index.html`, que la rewrite de `/api/*` precede al fallback SPA y que la función queda dentro del Root Directory.
+- API en producción: probar localmente que las rutas API no coincidan con el fallback y que el proxy preserve el cuerpo JSON del backend y responda con error explícito ante fallos.
 - Configuración: validar que `render.yaml` y la configuración del Worker solo contengan valores no secretos y que las variables requeridas estén documentadas.
 - Secretos: revisar el estado del repositorio y el historial de cambios con una búsqueda de patrones de credenciales, sin mostrar valores sensibles en la salida.
 - Smoke tests reales, después de aprobación: `GET /api/health`, carga del frontend, una reserva de prueba, correo de confirmación, cancelación, correo de cancelación y persistencia en Neon. Limpiar los datos de prueba si la aplicación lo permite.
