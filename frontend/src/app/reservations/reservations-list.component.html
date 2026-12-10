@@ -14,8 +14,13 @@
     @if (error()) {
       <p class="error-message" role="alert">{{ error() }}</p>
     }
-    @if (message()) {
-      <p role="status">{{ message() }}</p>
+    @if (feedback(); as result) {
+      <p role="status" [class.error-message]="!result.notificationSent">
+        <strong>
+          Notificación: {{ result.notificationSent ? 'correo aceptado por Resend.' : 'correo no enviado.' }}
+        </strong>
+        {{ result.message }}
+      </p>
     }
     @if (reservations().length === 0 && !error()) {
       <p>No hay reservas para mostrar.</p>

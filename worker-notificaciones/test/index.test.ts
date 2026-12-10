@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleRequest, type Env } from '../src/index';
 
@@ -31,6 +32,18 @@ afterEach(() => {
 });
 
 describe('notification Worker', () => {
+  it('defines the Resend endpoint and sender as non-secret Wrangler variables', () => {
+    const config = JSON.parse(
+      readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
+    ) as { vars?: Record<string, string> };
+
+    expect(config.vars).toMatchObject({
+      RESEND_API_URL: 'https://api.resend.com/emails',
+      RESEND_FROM: 'onboarding@resend.dev'
+    });
+    expect(config.vars).not.toHaveProperty('RESEND_API_KEY');
+  });
+
   it('sends a confirmation through the configured Resend endpoint', async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'test-message-id' }));
     vi.stubGlobal('fetch', fetchMock);

@@ -77,9 +77,29 @@ describe('ReservationsListComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('CANCELADA');
-    expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
-      .toContain('no se pudo enviar el correo');
+    const status = fixture.nativeElement.querySelector('[role="status"]').textContent as string;
+    expect(status).toContain('Notificación: correo no enviado.');
+    expect(status).toContain('no se pudo enviar el correo');
     expect(fixture.nativeElement.querySelector('tbody button')).toBeNull();
+  });
+
+  it('shows when Resend accepts the cancellation notification', () => {
+    const fixture = TestBed.createComponent(ReservationsListComponent);
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/reservas').flush([confirmedReservation]);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('tbody button').click();
+
+    httpTesting.expectOne('/api/reservas/8/cancelar').flush({
+      ...cancelledReservation,
+      notificacionEnviada: true,
+      mensaje: 'Reserva cancelada y correo de cancelación enviado.'
+    });
+    fixture.detectChanges();
+
+    const status = fixture.nativeElement.querySelector('[role="status"]').textContent as string;
+    expect(status).toContain('Notificación: correo aceptado por Resend.');
+    expect(status).toContain('Reserva cancelada y correo de cancelación enviado.');
   });
 
   it('shows an error when loading reservations fails', () => {

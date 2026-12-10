@@ -17,7 +17,9 @@ Desplegar backend (Render), frontend (Vercel), worker (Cloudflare) y BD (Neon) p
 - [ ] El fallback SPA de Vercel excluye `/api/*`; `/api/health` ejecuta la función proxy y devuelve el cuerpo del backend, no `index.html` ni una respuesta vacía
 - [ ] Backend en Render responde HTTPS /api/health
 - [ ] Frontend en Vercel carga y reserva
-- [ ] Worker en Cloudflare envía correo real
+- [ ] Worker en Cloudflare usa `https://api.resend.com/emails` y `onboarding@resend.dev` como variables no secretas; `RESEND_API_KEY` se configura como secret y `/notify` informa los errores de envío
+- [ ] La interfaz muestra explícitamente el estado de notificación y el mensaje devuelto al crear y cancelar una reserva
+- [ ] Worker en Cloudflare acepta el envío de correo mediante Resend
 - [ ] CORS acepta dominio Vercel
 - [ ] No hay credenciales reales en archivos versionados ni en el historial; las búsquedas se hacen sin exponer valores en la salida
 - [ ] deploy.md documenta comandos y evidencias

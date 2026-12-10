@@ -48,6 +48,9 @@
 
   @if (result(); as reservation) {
     <p role="status" [class.error-message]="!reservation.notificationSent">
+      <strong>
+        Notificación: {{ reservation.notificationSent ? 'correo aceptado por Resend.' : 'correo no enviado.' }}
+      </strong>
       {{ reservation.message }}
     </p>
   }

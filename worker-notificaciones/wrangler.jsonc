@@ -2,5 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gamezone-worker-notificaciones",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-06"
+  "compatibility_date": "2026-12-06",
+  "vars": {
+    "RESEND_API_URL": "https://api.resend.com/emails",
+    "RESEND_FROM": "onboarding@resend.dev"
+  }
 }

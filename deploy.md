@@ -63,8 +63,8 @@ Al cambiar la variable, vuelve a desplegar el proyecto para que la función use 
 
 En el Worker `gamezone-worker-notificaciones`, configura:
 
-- `RESEND_API_URL` como variable no secreta con el endpoint de envío indicado por Resend.
-- `RESEND_FROM` como variable no secreta con el remitente autorizado.
+- `RESEND_API_URL` como variable no secreta: `https://api.resend.com/emails`.
+- `RESEND_FROM` como variable no secreta: `onboarding@resend.dev` (o un remitente de tu dominio verificado en Resend).
 - `RESEND_API_KEY` como **secret**, nunca como variable pública ni en `wrangler.jsonc`.
 
 Después de crear el Worker por primera vez, el secret se carga de forma interactiva desde `worker-notificaciones`:
@@ -74,6 +74,8 @@ npx wrangler secret put RESEND_API_KEY
 ```
 
 Introduce la API key solo en el prompt interactivo de Wrangler; no la añadas a los argumentos del comando. Si aún no existe el Worker, haz un primer `npx --no-install wrangler deploy`, configura sus variables/secrets y vuelve a desplegar para publicar una versión con la configuración completa. No envíes correos reales hasta verificar esa configuración.
+
+Un HTTP 200 de Resend confirma que aceptó la solicitud, no que el mensaje llegó al buzón. Para diagnosticar un correo ausente, revisa el estado/evento del destinatario en Resend y confirma que el remitente esté autorizado para los destinatarios previstos. La interfaz distingue la aceptación del proveedor de un fallo de envío, pero no puede confirmar la entrega final.
 
 ### Máquina local — Deploy Hook de Render
 

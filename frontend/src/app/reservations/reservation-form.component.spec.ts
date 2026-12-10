@@ -71,8 +71,37 @@ describe('ReservationFormComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent)
-      .toContain('Reserva confirmada, pero no se pudo enviar el correo.');
+    const status = fixture.nativeElement.querySelector('[role="status"]')?.textContent as string;
+    expect(status).toContain('Notificación: correo no enviado.');
+    expect(status).toContain('Reserva confirmada, pero no se pudo enviar el correo.');
+  });
+
+  it('shows when Resend accepts the confirmation notification', () => {
+    const fixture = TestBed.createComponent(ReservationFormComponent);
+    fixture.componentRef.setInput('rooms', rooms);
+    fixture.detectChanges();
+    fillRequiredFields(fixture, 'player@example.com', '16:00', '18:00');
+    fixture.detectChanges();
+    submit(fixture);
+
+    httpTesting.expectOne('/api/reservas').flush({
+      id: 11,
+      salaId: 2,
+      salaNombre: 'PS5',
+      jugadorNombre: 'Juan',
+      jugadorEmail: 'player@example.com',
+      fecha: localDate(1),
+      horaInicio: '16:00',
+      horaFin: '18:00',
+      estado: 'CONFIRMADA',
+      notificacionEnviada: true,
+      mensaje: 'Reserva confirmada y correo enviado.'
+    });
+    fixture.detectChanges();
+
+    const status = fixture.nativeElement.querySelector('[role="status"]')?.textContent as string;
+    expect(status).toContain('Notificación: correo aceptado por Resend.');
+    expect(status).toContain('Reserva confirmada y correo enviado.');
   });
 
   it('shows a clear backend conflict message', () => {
