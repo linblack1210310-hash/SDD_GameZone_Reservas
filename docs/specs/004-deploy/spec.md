@@ -12,7 +12,8 @@ Desplegar backend (Render), frontend (Vercel), worker (Cloudflare) y BD (Neon) p
 - [ ] render.yaml define el servicio web Docker con env vars
 - [ ] deploy.ps1 y deploy.sh validan los requisitos antes de desplegar y orquestan wrangler deploy, vercel --prod y Deploy Hook de Render
 - [ ] Los scripts no crean repositorios, no ejecutan git add/commit ni hacen push como efecto secundario del despliegue
-- [ ] Vercel reenvía `/api/*` a Render mediante un proxy que usa `BACKEND_API_URL` configurada en el proyecto Vercel y conserva método, query, body y respuesta
+- [ ] Con Root Directory `frontend`, Vercel publica el build de Angular desde `dist/frontend/browser` según `angular.json` y `vercel.json`
+- [ ] Vercel reenvía `/api/*` a la función proxy ubicada dentro de `frontend/api/`; el proxy usa `BACKEND_API_URL` y conserva método, query, body y respuesta
 - [ ] Backend en Render responde HTTPS /api/health
 - [ ] Frontend en Vercel carga y reserva
 - [ ] Worker en Cloudflare envía correo real

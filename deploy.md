@@ -34,7 +34,7 @@ vercel link
 Set-Location ..
 ```
 
-`vercel link` crea `frontend/.vercel/`; ese directorio se ignora en Git. En Vercel configura el proyecto para desplegar desde `frontend`.
+`vercel link` crea `frontend/.vercel/`; ese directorio se ignora en Git. Configura **Root Directory** como `frontend`. El [vercel.json](./frontend/vercel.json) fija `outputDirectory` en `dist/frontend/browser`, que coincide con el `outputPath` de Angular. La función proxy vive en `frontend/api/index.mjs`; la rewrite `/api/:path*` pasa sus rutas a esa función antes del fallback SPA.
 
 ## Variables y secretos por plataforma
 
