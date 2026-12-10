@@ -19,6 +19,7 @@ Desplegar backend (Render), frontend (Vercel), worker (Cloudflare) y BD (Neon) p
 - [ ] Frontend en Vercel carga y reserva
 - [ ] Worker en Cloudflare usa `https://api.resend.com/emails` y `onboarding@resend.dev` como variables no secretas; `RESEND_API_KEY` se configura como secret y `/notify` informa los errores de envío
 - [ ] El Worker solo confirma notificación tras recibir una respuesta válida de Resend y el backend solo marca la notificación como aceptada ante una confirmación JSON explícita del Worker
+- [ ] El payload JSON que serializa el backend coincide exactamente con `contracts/worker-notify.json` y el Worker valida el mismo conjunto de campos y formatos
 - [ ] La interfaz muestra explícitamente el estado de notificación y el mensaje devuelto al crear y cancelar una reserva
 - [ ] Worker en Cloudflare acepta el envío de correo mediante Resend
 - [ ] CORS acepta dominio Vercel

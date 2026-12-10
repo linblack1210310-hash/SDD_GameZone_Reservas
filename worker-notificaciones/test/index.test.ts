@@ -2,17 +2,20 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleRequest, type Env } from '../src/index';
 
-const payload = {
-  tipo: 'CONFIRMACION',
-  to: 'jugador@example.com',
-  jugadorNombre: 'Juan',
-  salaNombre: 'Sala PS5',
-  fecha: '2026-12-07',
-  horaInicio: '16:00',
-  horaFin: '18:00'
-};
+interface NotificationPayload {
+  tipo: 'CONFIRMACION' | 'CANCELACION';
+  to: string;
+  jugadorNombre: string;
+  salaNombre: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+}
 
-const cancellationPayload = { ...payload, tipo: 'CANCELACION' };
+const contract = JSON.parse(
+  readFileSync(new URL('../../contracts/worker-notify.json', import.meta.url), 'utf8')
+) as { examples: [NotificationPayload, NotificationPayload] };
+const [payload, cancellationPayload] = contract.examples;
 
 const wranglerConfig = JSON.parse(
   readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
@@ -126,6 +129,16 @@ describe('notification Worker', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleRequest(request({ ...payload, tipo: 'NO_VALIDO' }), configuredEnv);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects undeclared fields from outside the notification contract', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request({ ...payload, reservationId: 10 }), configuredEnv);
 
     expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();

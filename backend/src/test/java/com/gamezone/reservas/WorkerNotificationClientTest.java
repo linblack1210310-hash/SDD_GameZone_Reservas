@@ -7,9 +7,14 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -26,17 +31,7 @@ class WorkerNotificationClientTest {
 		server.expect(requestTo("http://worker.test/notify"))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-				.andExpect(content().json("""
-						{
-						  "tipo": "CONFIRMACION",
-						  "to": "juan@example.com",
-						  "jugadorNombre": "Juan",
-						  "salaNombre": "PS5",
-						  "fecha": "2026-12-07",
-						  "horaInicio": "16:00",
-						  "horaFin": "18:00"
-						}
-						"""))
+				.andExpect(content().json(contractExample("CONFIRMACION"), true))
 				.andRespond(withSuccess("{\"enviado\":true}", MediaType.APPLICATION_JSON));
 
 		client.sendConfirmation(details());
@@ -52,17 +47,7 @@ class WorkerNotificationClientTest {
 		server.expect(requestTo("http://worker.test/notify"))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-				.andExpect(content().json("""
-						{
-						  "tipo": "CANCELACION",
-						  "to": "juan@example.com",
-						  "jugadorNombre": "Juan",
-						  "salaNombre": "PS5",
-						  "fecha": "2026-12-07",
-						  "horaInicio": "16:00",
-						  "horaFin": "18:00"
-						}
-						"""))
+				.andExpect(content().json(contractExample("CANCELACION"), true))
 				.andRespond(withSuccess("{\"enviado\":true}", MediaType.APPLICATION_JSON));
 
 		client.sendCancellation(details());
@@ -110,7 +95,29 @@ class WorkerNotificationClientTest {
 	}
 
 	private ReservationDetails details() {
-		return new ReservationDetails(10L, 2L, "PS5", "Juan", "juan@example.com",
+		return new ReservationDetails(10L, 2L, "Sala PlayStation 5", "Juan", "jugador@example.com",
 				LocalDate.of(2026, 12, 7), LocalTime.of(16, 0), LocalTime.of(18, 0));
+	}
+
+	private String contractExample(String notificationType) {
+		Path directory = Path.of("").toAbsolutePath();
+		while (directory != null) {
+			Path contract = directory.resolve("contracts/worker-notify.json");
+			if (Files.isRegularFile(contract)) {
+				try {
+					JsonNode examples = new ObjectMapper().readTree(contract.toFile()).path("examples");
+					for (JsonNode example : examples) {
+						if (notificationType.equals(example.path("tipo").asText())) {
+							return example.toString();
+						}
+					}
+				} catch (IOException exception) {
+					throw new IllegalStateException("Unable to read worker notification contract", exception);
+				}
+				throw new IllegalStateException("Notification example not found: " + notificationType);
+			}
+			directory = directory.getParent();
+		}
+		throw new IllegalStateException("Unable to locate contracts/worker-notify.json");
 	}
 }

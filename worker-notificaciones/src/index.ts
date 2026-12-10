@@ -22,6 +22,15 @@ interface ResendMessage {
 }
 
 const RESEND_TIMEOUT_MS = 8000;
+const NOTIFICATION_FIELDS = new Set([
+  'tipo',
+  'to',
+  'jugadorNombre',
+  'salaNombre',
+  'fecha',
+  'horaInicio',
+  'horaFin'
+]);
 
 const jsonResponse = (status: number, body: Record<string, unknown>): Response =>
   Response.json(body, { status });
@@ -48,6 +57,7 @@ const parseNotification = (value: unknown): Notification | null => {
 
   const candidate = value as Record<string, unknown>;
   if (
+    Object.keys(candidate).some((field) => !NOTIFICATION_FIELDS.has(field)) ||
     (candidate.tipo !== 'CONFIRMACION' && candidate.tipo !== 'CANCELACION') ||
     typeof candidate.to !== 'string' ||
     !isEmail(candidate.to) ||
