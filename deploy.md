@@ -53,6 +53,8 @@ En las variables de entorno del servicio Render, define:
 
 El servicio se describe en `render.yaml`; los valores `sync: false` deben configurarse en Render. El Dockerfile compila y ejecuta con Java 21.
 
+`WORKER_URL` debe ser el origen HTTPS del Worker real de Cloudflare, sin `/notify`, sin URL local y sin apuntar a Vercel. El backend exige que el Worker responda JSON con `enviado: true`; una respuesta HTTP 2xx genérica ya no se considera un correo aceptado.
+
 ### Vercel — frontend y proxy API
 
 En las variables de entorno **Production** del proyecto frontend configura `BACKEND_API_URL` con el origen HTTPS del backend Render, sin path de API ni credenciales. El proxy `/api/*` lo lee en runtime y reenvía al backend. No se necesita una URL de backend embebida en el bundle Angular.

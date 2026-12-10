@@ -14,10 +14,13 @@ const payload = {
 
 const cancellationPayload = { ...payload, tipo: 'CANCELACION' };
 
+const wranglerConfig = JSON.parse(
+  readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
+) as { vars: { RESEND_API_URL: string; RESEND_FROM: string } };
+
 const configuredEnv: Env = {
   RESEND_API_KEY: 'test-key',
-  RESEND_API_URL: 'https://resend.test/emails',
-  RESEND_FROM: 'onboarding@example.test'
+  ...wranglerConfig.vars
 };
 
 const request = (body: unknown, path = '/notify', method = 'POST'): Request =>
@@ -49,10 +52,11 @@ describe('notification Worker', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleRequest(request(payload), configuredEnv);
-    const body = await response.json() as { mensaje: string };
+    const body = await response.json() as { enviado: boolean; mensaje: string };
 
     expect(response.status).toBe(200);
-    expect(body.mensaje).toContain('enviado');
+    expect(body.enviado).toBe(true);
+    expect(body.mensaje).toContain('aceptado por Resend');
     expect(fetchMock).toHaveBeenCalledWith(
       configuredEnv.RESEND_API_URL,
       expect.objectContaining({
@@ -64,11 +68,24 @@ describe('notification Worker', () => {
       })
     );
     const resendBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      from: string;
       to: string[];
       html: string;
     };
+    expect(resendBody.from).toBe('onboarding@resend.dev');
     expect(resendBody.to).toEqual(['jugador@example.com']);
     expect(resendBody.html).toContain('Juan');
+  });
+
+  it('does not confirm success when Resend omits its message id', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ message: 'unexpected response' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await handleRequest(request(payload), configuredEnv);
+    const body = await response.json() as { enviado?: boolean };
+
+    expect(response.status).toBe(502);
+    expect(body.enviado).toBeUndefined();
   });
 
   it('escapes user-provided HTML in the confirmation email', async () => {
@@ -90,14 +107,15 @@ describe('notification Worker', () => {
       request({ ...cancellationPayload, salaNombre: '<b>PS5</b>' }),
       configuredEnv
     );
-    const body = await response.json() as { mensaje: string };
+    const body = await response.json() as { enviado: boolean; mensaje: string };
     const resendBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
       subject: string;
       html: string;
     };
 
     expect(response.status).toBe(200);
-    expect(body.mensaje).toBe('Correo de cancelación enviado.');
+    expect(body.enviado).toBe(true);
+    expect(body.mensaje).toBe('Correo de cancelación aceptado por Resend.');
     expect(resendBody.subject).toBe('Cancelación de reserva GameZone');
     expect(resendBody.html).toContain('fue cancelada');
     expect(resendBody.html).toContain('&lt;b&gt;PS5&lt;/b&gt;');

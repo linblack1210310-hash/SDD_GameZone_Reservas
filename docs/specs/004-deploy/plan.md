@@ -8,6 +8,7 @@
 - Alinear el `outputPath` de Angular con el `outputDirectory` de Vercel cuando el Root Directory del proyecto es `frontend`, y configurar una rewrite explícita para `/api/*`.
 - Asegurar que el fallback SPA no coincida con rutas `/api/*` y que la función proxy transmita también el cuerpo de la respuesta upstream.
 - Configurar explícitamente la URL y el remitente de Resend en Wrangler como variables no secretas, conservar `RESEND_API_KEY` como secret y mostrar el estado de notificación tanto al crear como al cancelar reservas.
+- Evitar falsos positivos cuando el `WORKER_URL` de Render apunta a un endpoint ajeno: el Worker confirmará únicamente una respuesta válida de Resend y el backend exigirá una confirmación JSON específica.
 - Configurar CORS del backend para el origen del frontend y probar el origen permitido.
 - No ejecutar despliegues reales ni enviar correos reales hasta que la persona propietaria apruebe este plan, confirme el entorno y disponga de las cuentas y credenciales requeridas.
 
@@ -45,6 +46,7 @@
 7. Para el fallo reportado en Vercel, configurar y probar el output estático de Angular, excluir `/api/*` del fallback SPA y verificar cuerpo/status en la función proxy bajo Root Directory `frontend`.
 8. Definir `RESEND_API_URL` y `RESEND_FROM` en `wrangler.jsonc`, sin guardar `RESEND_API_KEY`; probar `/notify` con fetch simulado y documentar la carga del secret y la verificación de entrega en Resend.
 9. Presentar un estado explícito de correo aceptado/no enviado y el mensaje del backend tras crear o cancelar una reserva, con pruebas de ambos resultados en la interfaz.
+10. Validar que el Worker recibe una respuesta válida de Resend antes de informar éxito y que el cliente del backend rechaza respuestas 2xx que no confirmen explícitamente la aceptación; no incluir modo mock en configuraciones de producción.
 
 ## Pruebas
 - Backend: prueba unitaria de CORS para el dominio permitido y un origen no permitido.
@@ -54,6 +56,7 @@
 - API en producción: probar localmente que las rutas API no coincidan con el fallback y que el proxy preserve el cuerpo JSON del backend y responda con error explícito ante fallos.
 - Configuración: validar que `render.yaml` y la configuración del Worker solo contengan valores no secretos y que las variables requeridas estén documentadas.
 - Resend: comprobar que Wrangler define el endpoint y remitente solicitados, que `RESEND_API_KEY` no figura en la configuración versionada y que los tests de `/notify` cubren aceptación, error del proveedor y configuración incompleta.
+- Integración Worker/backend: verificar método y URL de Resend, remitente, autorización Bearer, rechazo de respuestas de proveedor no válidas y rechazo backend de respuestas Worker 2xx sin `enviado: true`.
 - Interfaz: pruebas de componentes para los estados de correo aceptado y no enviado en creación y cancelación, además del mensaje devuelto por el backend.
 - Secretos: revisar el estado del repositorio y el historial de cambios con una búsqueda de patrones de credenciales, sin mostrar valores sensibles en la salida.
 - Smoke tests reales, después de aprobación: `GET /api/health`, carga del frontend, una reserva de prueba, correo de confirmación, cancelación, correo de cancelación y persistencia en Neon. Limpiar los datos de prueba si la aplicación lo permite.

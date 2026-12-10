@@ -11,6 +11,9 @@ public class WorkerNotificationClient implements NotificationClient {
 
 	private final RestClient restClient;
 
+	private record WorkerNotificationResponse(boolean enviado) {
+	}
+
 	public WorkerNotificationClient(RestClient.Builder builder,
 			@Value("${app.worker-url}") String workerUrl) {
 		this.restClient = builder.baseUrl(workerUrl).build();
@@ -28,12 +31,17 @@ public class WorkerNotificationClient implements NotificationClient {
 
 	private void send(WorkerNotificationRequest request) {
 		try {
-			restClient.post()
+			WorkerNotificationResponse response = restClient.post()
 					.uri("/notify")
 					.contentType(MediaType.APPLICATION_JSON)
 					.body(request)
 					.retrieve()
-					.toBodilessEntity();
+					.body(WorkerNotificationResponse.class);
+			if (response == null || !response.enviado()) {
+				throw new NotificationException(
+						"Notification Worker did not confirm Resend acceptance",
+						new IllegalStateException("Missing enviado=true in Worker response"));
+			}
 		} catch (RestClientException exception) {
 			throw new NotificationException("Notification Worker request failed", exception);
 		}

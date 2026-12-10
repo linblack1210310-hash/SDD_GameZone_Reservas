@@ -158,10 +158,30 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     });
   }
 
+  let resendBody: unknown;
+  try {
+    resendBody = await resendResponse.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return jsonResponse(502, { mensaje: 'Resend devolvió una respuesta inválida.' });
+    }
+    throw error;
+  }
+  if (
+    typeof resendBody !== 'object' ||
+    resendBody === null ||
+    !('id' in resendBody) ||
+    typeof resendBody.id !== 'string' ||
+    resendBody.id.trim().length === 0
+  ) {
+    return jsonResponse(502, { mensaje: 'Resend no confirmó la aceptación del correo.' });
+  }
+
   return jsonResponse(200, {
+    enviado: true,
     mensaje: notification.tipo === 'CONFIRMACION'
-      ? 'Correo de confirmación enviado.'
-      : 'Correo de cancelación enviado.'
+      ? 'Correo de confirmación aceptado por Resend.'
+      : 'Correo de cancelación aceptado por Resend.'
   });
 }
 

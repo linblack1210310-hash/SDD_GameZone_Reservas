@@ -37,7 +37,7 @@ class WorkerNotificationClientTest {
 						  "horaFin": "18:00"
 						}
 						"""))
-				.andRespond(withSuccess());
+				.andRespond(withSuccess("{\"enviado\":true}", MediaType.APPLICATION_JSON));
 
 		client.sendConfirmation(details());
 
@@ -63,7 +63,7 @@ class WorkerNotificationClientTest {
 						  "horaFin": "18:00"
 						}
 						"""))
-				.andRespond(withSuccess());
+				.andRespond(withSuccess("{\"enviado\":true}", MediaType.APPLICATION_JSON));
 
 		client.sendCancellation(details());
 
@@ -77,6 +77,32 @@ class WorkerNotificationClientTest {
 		WorkerNotificationClient client = new WorkerNotificationClient(builder, "http://worker.test");
 		server.expect(requestTo("http://worker.test/notify"))
 				.andRespond(withServerError());
+
+		assertThrows(NotificationException.class, () -> client.sendConfirmation(details()));
+
+		server.verify();
+	}
+
+	@Test
+	void rejectsSuccessfulHttpResponseWithoutExplicitResendAcceptance() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		WorkerNotificationClient client = new WorkerNotificationClient(builder, "http://worker.test");
+		server.expect(requestTo("http://worker.test/notify"))
+				.andRespond(withSuccess("{\"status\":\"ok\"}", MediaType.APPLICATION_JSON));
+
+		assertThrows(NotificationException.class, () -> client.sendConfirmation(details()));
+
+		server.verify();
+	}
+
+	@Test
+	void rejectsEmptyWorkerSuccessResponse() {
+		RestClient.Builder builder = RestClient.builder();
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		WorkerNotificationClient client = new WorkerNotificationClient(builder, "http://worker.test");
+		server.expect(requestTo("http://worker.test/notify"))
+				.andRespond(withSuccess());
 
 		assertThrows(NotificationException.class, () -> client.sendConfirmation(details()));
 
